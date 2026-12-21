@@ -15,6 +15,8 @@ Committed doc, not scratch. Kept current by hand as work ships.
 
 ## Next
 
+- [from 2027-01-11] **Upgrade sass to 2.** Held 2026-12-21 (Dependabot PR #64): `npm ci` stops on a version conflict because vite (8.4.5, the newest) accepts only sass `^1.70.0`. With that check skipped, the build and all 50 tests pass on sass 2.1.0, so only vite's limit is in the way. Recheck `npm view vite peerDependencies.sass`; once it allows 2, run `npm install -D sass@2`, build, test and push. Dependabot was told to stop offering this major. **Model: Sonnet 5.5, low effort.** One version bump once the cap lifts.
+
 ## Declined
 
 ## Open questions
