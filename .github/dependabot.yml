@@ -14,3 +14,7 @@ updates:
     ignore:
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # Held 2026-12-22: vite 8.4.5 accepts only sass ^1.70.0. Remove when vite allows sass 2
+      # (ROADMAP: "Upgrade sass to 2").
+      - dependency-name: "sass"
+        update-types: ["version-update:semver-major"]
