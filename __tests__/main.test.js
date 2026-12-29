@@ -458,11 +458,18 @@ describe('fleet apps + account menu', () => {
     expect(localStorage.getItem('username')).toBeNull();
   });
 
-  test('a failed sign-out keeps the username and still lands on Sign In', async () => {
+  test.each([
+    ['a network error', () => Promise.reject(new Error('offline'))],
+    ['a server error', () => Promise.resolve({ ok: false, status: 500 })],
+  ])('%s on Sign out stays on the page, says so, and can be retried', async (_, answer) => {
+    let logout = answer;
     fetch.mockImplementation((url) => {
       if (url === verifyUrl) {
         return Promise.resolve(
           { ok: true, json: () => Promise.resolve({ username: 'dang' }) });
+      }
+      if (url === logoutUrl) {
+        return logout();
       }
       return Promise.reject(new Error('offline'));
     });
@@ -471,13 +478,21 @@ describe('fleet apps + account menu', () => {
     createPageHeader();
     await checkIfLoggedIn();
 
-    Array.from(openPanel().querySelectorAll('.fleet-row'))
-      .find((row) => row.textContent === 'Sign out').click();
+    const row = Array.from(openPanel().querySelectorAll('.fleet-row'))
+      .find((r) => r.textContent === 'Sign out');
+    row.click();
 
-    // Sign In's own session check reports "still signed in"
-    await vi.waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
-    expect(assign).toHaveBeenCalledWith(signInUrl + '?signed-out');
+    await vi.waitFor(() => expect(document.querySelector('.fleet-panel [role="alert"]')?.textContent)
+      .toBe('Couldn’t sign out. Check your connection and try again.'));
+    expect(row.textContent).toBe('Sign out');
+    expect(assign).not.toHaveBeenCalled();
+    expect(document.body.style.cursor).toBe('');
     expect(localStorage.getItem('username')).toBe('dang');
+
+    logout = () => Promise.resolve({ ok: true });
+    row.click();
+    await vi.waitFor(() => expect(assign).toHaveBeenCalledWith(signInUrl + '?signed-out'));
+    expect(localStorage.getItem('username')).toBeNull();
   });
 
   test('an unreachable account server keeps the cached username signed in', async () => {

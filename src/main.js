@@ -100,15 +100,20 @@ function setSignedInMenu(username) {
   menuUsername = username;
   fleetMenu.setUser({ label: username }, [
     { label: 'Settings', href: 'https://account.crystalprism.io/my-account/' },
-    { label: 'Sign out', busyLabel: 'Signing out…', onSelect: signOut },
+    {
+      label: 'Sign out',
+      busyLabel: 'Signing out…',
+      failLabel: 'Couldn’t sign out. Check your connection and try again.',
+      onSelect: signOut,
+    },
   ]);
 }
 
 
 /* Sign out: a POST to the API, the only thing that can clear the HttpOnly
-cp_session cookie. Then land on the account site's Sign In page, which reads
-the outcome from its own session check: signed out, or "still signed in" if
-the request failed. A request that stalls is abandoned after 4s */
+cp_session cookie. Then land on the account site's Sign In page. If the server
+never confirmed it, stay here and reject, so the menu shows its failLabel and
+Sign out can be pressed again. A request that stalls is abandoned after 4s */
 function signOut() {
   if (signingOut) {
     return Promise.resolve();
@@ -118,15 +123,14 @@ function signOut() {
 
   return fetchWithTimeout(accountApi + '/logout', { method: 'POST' })
     .then(function(response) {
-      if (response.ok) {
-        localStorage.removeItem('username');
+      if (!response.ok) {
+        throw new Error('Unexpected logout status: ' + response.status);
       }
-    })
-    .catch(function() {})
-    .then(function() {
+      localStorage.removeItem('username');
       window.location.assign(signInUrl + '?signed-out');
-
-      // The page is leaving; reset in case the navigation never happens
+    })
+    .finally(function() {
+      // Ready for a retry, or for a navigation that never happens
       signingOut = false;
       document.body.style.cursor = '';
     });
